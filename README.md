@@ -27,6 +27,11 @@ DigitalShift), parses them, and sends compact versions to the watch.
     screens (same as Select). Needs SDK 4.9+ and watch firmware 4.32+.
 - Auto-refresh of the schedule every 10 minutes
 - Settings page in the Pebble phone app (gear icon next to the app):
+  - **Text size:** Default, Larger or Jumbo. Bigger sizes make rows taller,
+    so fewer fit on screen. On 144px-wide screens, Larger and Jumbo drop the
+    GD column from the standings, and a team name too long to fit beside its
+    logo is shown without the logo. A date/status line too long for one line
+    wraps onto a second.
   - **Selected row color** (color watches only). The text switches between
     black and white automatically to stay readable.
   - **Game times:** show start times in Eastern, as MASL lists them (the
@@ -85,7 +90,8 @@ The phone sends the watch one line per game:
 Standings are sent the same way, one line per team:
 `rank|team|gp|w|l|ot|pts|rw|diff`.
 The team filter is applied on the phone before sending and saved in the phone's
-`localStorage`. The highlight color is sent to the watch and saved there.
+`localStorage`. The highlight color and text size are sent to the watch and
+saved there.
 
 ## Building
 

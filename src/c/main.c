@@ -12,21 +12,9 @@
 #define STAT_LEN 5
 #define SUBTITLE_LEN 40
 
-// Each game row: away team line, home team line, then date/status.
-#define ROW_HEIGHT 62
-// Each standings row: rank, logo, team and points, then stat columns
-// underneath, keyed by the header.
-#define STANDINGS_ROW_HEIGHT 36
-// Last standings row: "Tiebreakers" title plus the order, wrapping to two
-// lines on 144px screens.
-#define TIEBREAK_ROW_HEIGHT 48
 #define NUM_STAT_COLUMNS 4
 // Height of a single title/status row shown before data arrives.
 #define EMPTY_ROW_HEIGHT 44
-#define LINE_HEIGHT 22
-#define SCORE_W 30
-#define RANK_W 16
-#define PTS_W 26
 #define LOGO_W 24
 #define LOGO_H 20
 // Logos are color only; at this size they don't survive black and white.
@@ -36,6 +24,9 @@
 // Selected-row color, set from the phone's settings page (0xRRGGBB).
 #define PERSIST_KEY_HIGHLIGHT 1
 #define DEFAULT_HIGHLIGHT 0x55AAFF  // GColorPictonBlue
+// Text size, set from the settings page: 0 = default, 1 = larger, 2 = jumbo.
+#define PERSIST_KEY_TEXT_SIZE 2
+#define NUM_TEXT_SIZES 3
 
 typedef struct {
   char away[TEAM_LEN];
@@ -63,15 +54,98 @@ typedef struct {
   GTextAlignment align;
 } StatColumn;
 
-// Games played and record, then the main tiebreakers after points in order
-// (head-to-head is skipped). Columns that don't fit the screen width are
-// dropped from the end; all four fit on a 144px screen (114 of 116px).
-// W-L-OT gets the most room so its bold label isn't cut off.
-static const StatColumn s_stat_columns[NUM_STAT_COLUMNS] = {
-  { "GP", 18, GTextAlignmentLeft },
-  { "W-L-OT", 52, GTextAlignmentCenter },
-  { "RW", 20, GTextAlignmentRight },
-  { "GD", 24, GTextAlignmentRight },
+// Fonts and sizes for one text size. Gothic glyphs sit a few pixels below the
+// top of their box, so text boxes are shifted up by the *_dy offsets.
+typedef struct {
+  const char *team_font;    // team names, ranks and points
+  const char *score_font;   // game scores
+  const char *status_font;  // date/status line and standings stats
+  const char *header_font;  // standings key and "Tiebreakers"
+  int status_line_h;        // one line of the status font
+  int line_h;               // one team line
+  int text_dy;              // team font offset within a line
+  int logo_dy;              // logo offset within a line
+  int score_w;
+  int score_dy;             // score font offset within a line
+  int score_h;
+  int row_h;                // shortest game row: away line, home line, then
+                            // date/status (taller when the status wraps)
+  int standings_row_h;      // rank, logo, team and points, then stats underneath
+  int tiebreak_row_h;       // "Tiebreakers" title plus the order, wrapping
+  int tiebreak_text_y;      // where the order starts under the title
+  int header_h;             // standings key
+  int rank_w;
+  int pts_w;
+  // Games played and record, then the main tiebreakers after points in order
+  // (head-to-head is skipped). Columns that don't fit the screen width are
+  // dropped from the end. W-L-OT gets the most room so its bold label isn't
+  // cut off.
+  StatColumn cols[NUM_STAT_COLUMNS];
+} Layout;
+
+static const Layout s_layouts[NUM_TEXT_SIZES] = {
+  // Default. All four stat columns fit on a 144px screen (114 of 116px).
+  {
+    .team_font = FONT_KEY_GOTHIC_18_BOLD,
+    .score_font = FONT_KEY_GOTHIC_24_BOLD,
+    .status_font = FONT_KEY_GOTHIC_14,
+    .header_font = FONT_KEY_GOTHIC_14_BOLD,
+    .status_line_h = 16,
+    .line_h = 22, .text_dy = -3, .logo_dy = 1,
+    // Gothic 24's digits start about 8px into their box.
+    .score_w = 30, .score_dy = -7, .score_h = 28,
+    .row_h = 62, .standings_row_h = 36,
+    .tiebreak_row_h = 48, .tiebreak_text_y = 12,
+    .header_h = MENU_CELL_BASIC_HEADER_HEIGHT,
+    .rank_w = 16, .pts_w = 26,
+    .cols = {
+      { "GP", 18, GTextAlignmentLeft },
+      { "W-L-OT", 52, GTextAlignmentCenter },
+      { "RW", 20, GTextAlignmentRight },
+      { "GD", 24, GTextAlignmentRight },
+    },
+  },
+  // Larger. On 144px screens GD doesn't fit and is dropped.
+  {
+    .team_font = FONT_KEY_GOTHIC_24_BOLD,
+    .score_font = FONT_KEY_GOTHIC_28_BOLD,
+    .status_font = FONT_KEY_GOTHIC_18,
+    .header_font = FONT_KEY_GOTHIC_18_BOLD,
+    .status_line_h = 20,
+    .line_h = 28, .text_dy = -6, .logo_dy = 3,
+    .score_w = 36, .score_dy = -9, .score_h = 36,
+    .row_h = 78, .standings_row_h = 50,
+    .tiebreak_row_h = 64, .tiebreak_text_y = 18,
+    .header_h = 22,
+    .rank_w = 20, .pts_w = 32,
+    .cols = {
+      { "GP", 22, GTextAlignmentLeft },
+      { "W-L-OT", 60, GTextAlignmentCenter },
+      { "RW", 24, GTextAlignmentRight },
+      { "GD", 28, GTextAlignmentRight },
+    },
+  },
+  // Jumbo. Bold status text; on 144px screens GD is dropped and longer team
+  // names lose their logo.
+  {
+    .team_font = FONT_KEY_GOTHIC_28_BOLD,
+    .score_font = FONT_KEY_BITHAM_30_BLACK,
+    .status_font = FONT_KEY_GOTHIC_18_BOLD,
+    .header_font = FONT_KEY_GOTHIC_18_BOLD,
+    .status_line_h = 20,
+    .line_h = 32, .text_dy = -8, .logo_dy = 6,
+    .score_w = 44, .score_dy = -8, .score_h = 40,
+    .row_h = 88, .standings_row_h = 54,
+    .tiebreak_row_h = 64, .tiebreak_text_y = 18,
+    .header_h = 22,
+    .rank_w = 22, .pts_w = 40,
+    .cols = {
+      { "GP", 22, GTextAlignmentLeft },
+      { "W-L-OT", 62, GTextAlignmentCenter },
+      { "RW", 24, GTextAlignmentRight },
+      { "GD", 28, GTextAlignmentRight },
+    },
+  },
 };
 
 #if defined(PBL_COLOR)
@@ -105,6 +179,7 @@ static MenuLayer *s_menu_layer;
 static MenuIndex s_games_selection;  // restored when the schedule reopens
 static Window *s_standings_window;
 static MenuLayer *s_standings_menu;
+static const Layout *s_layout = &s_layouts[0];
 static GFont s_team_font;
 static GFont s_status_font;
 static GFont s_header_font;
@@ -153,6 +228,22 @@ static void draw_logo(GContext *ctx, const char *team, int x, int y) {
   }
 }
 
+// [logo] Name in a line w wide starting at (x, y). The logo is left out when
+// the name wouldn't fit beside it, which only happens with bigger text on
+// narrow screens.
+static void draw_team_name(GContext *ctx, const char *team, GFont font,
+                           int x, int y, int w, int line_h, int text_dy, int logo_dy) {
+  int logo_space = LOGO_SPACE;
+  if (logo_space) {
+    GSize size = graphics_text_layout_get_content_size(
+        team, font, GRect(0, 0, 1000, line_h * 2), GTextOverflowModeFill, GTextAlignmentLeft);
+    if (size.w > w - logo_space) logo_space = 0;
+  }
+  if (logo_space) draw_logo(ctx, team, x, y + logo_dy);
+  graphics_draw_text(ctx, team, font, GRect(x + logo_space, y + text_dy, w - logo_space, line_h),
+                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+}
+
 // ---------- Highlight color ----------
 
 static void style_menu(MenuLayer *menu) {
@@ -177,6 +268,21 @@ static void set_highlight(int32_t hex) {
 static int32_t load_highlight(void) {
   return persist_exists(PERSIST_KEY_HIGHLIGHT)
       ? persist_read_int(PERSIST_KEY_HIGHLIGHT) : DEFAULT_HIGHLIGHT;
+}
+
+// ---------- Text size ----------
+
+static void set_text_size(int size) {
+  if (size < 0 || size >= NUM_TEXT_SIZES) size = 0;
+  s_layout = &s_layouts[size];
+  s_team_font = fonts_get_system_font(s_layout->team_font);
+  s_score_font = fonts_get_system_font(s_layout->score_font);
+  s_status_font = fonts_get_system_font(s_layout->status_font);
+  s_header_font = fonts_get_system_font(s_layout->header_font);
+}
+
+static int load_text_size(void) {
+  return persist_exists(PERSIST_KEY_TEXT_SIZE) ? persist_read_int(PERSIST_KEY_TEXT_SIZE) : 0;
 }
 
 // ---------- Messaging ----------
@@ -289,6 +395,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_int(PERSIST_KEY_HIGHLIGHT, highlight->value->int32);
     set_highlight(highlight->value->int32);
   }
+  Tuple *text_size = dict_find(iter, MESSAGE_KEY_TextSize);
+  if (text_size) {
+    persist_write_int(PERSIST_KEY_TEXT_SIZE, text_size->value->int32);
+    set_text_size(text_size->value->int32);
+  }
   if (s_menu_layer) menu_layer_reload_data(s_menu_layer);
   if (s_standings_menu) menu_layer_reload_data(s_standings_menu);
 }
@@ -306,11 +417,11 @@ static uint16_t standings_num_rows(MenuLayer *menu, uint16_t section, void *cont
 
 static int16_t standings_cell_height(MenuLayer *menu, MenuIndex *index, void *context) {
   if (s_standing_count == 0) return EMPTY_ROW_HEIGHT;
-  return index->row < s_standing_count ? STANDINGS_ROW_HEIGHT : TIEBREAK_ROW_HEIGHT;
+  return index->row < s_standing_count ? s_layout->standings_row_h : s_layout->tiebreak_row_h;
 }
 
 static int16_t standings_header_height(MenuLayer *menu, uint16_t section, void *context) {
-  return MENU_CELL_BASIC_HEADER_HEIGHT;
+  return s_layout->header_h;
 }
 
 // The stat columns under each team, within width w. The header draws its
@@ -318,11 +429,12 @@ static int16_t standings_header_height(MenuLayer *menu, uint16_t section, void *
 static void draw_stat_columns(GContext *ctx, GFont font, int x, int y, int w, int h,
                               const char *values[NUM_STAT_COLUMNS]) {
   int col_x = x;
+  const StatColumn *cols = s_layout->cols;
   for (int i = 0; i < NUM_STAT_COLUMNS; i++) {
-    int col_w = s_stat_columns[i].width;
+    int col_w = cols[i].width;
     if (col_x + col_w > x + w) break;
     graphics_draw_text(ctx, values[i], font, GRect(col_x, y, col_w, h),
-                       GTextOverflowModeTrailingEllipsis, s_stat_columns[i].align, NULL);
+                       GTextOverflowModeTrailingEllipsis, cols[i].align, NULL);
     col_x += col_w;
   }
 }
@@ -331,19 +443,20 @@ static void standings_draw_header(GContext *ctx, const Layer *cell, uint16_t sec
   GRect bounds = layer_get_bounds(cell);
   int x = MARGIN;
   int w = bounds.size.w - 2 * MARGIN;
-  int stats_x = x + RANK_W + 4;
+  int stats_x = x + s_layout->rank_w + 4;
   // Keys the stat columns on each row's second line. Points (right side of the
   // first line) aren't labeled.
   const char *labels[NUM_STAT_COLUMNS];
-  for (int i = 0; i < NUM_STAT_COLUMNS; i++) labels[i] = s_stat_columns[i].label;
+  for (int i = 0; i < NUM_STAT_COLUMNS; i++) labels[i] = s_layout->cols[i].label;
   draw_stat_columns(ctx, s_header_font, stats_x, -2, w - (stats_x - x), bounds.size.h, labels);
 }
 
 static void draw_tiebreak_row(GContext *ctx, int x, int w) {
-  graphics_draw_text(ctx, "Tiebreakers", s_header_font, GRect(x, -2, w, 16),
+  int text_y = s_layout->tiebreak_text_y;
+  graphics_draw_text(ctx, "Tiebreakers", s_header_font, GRect(x, -2, w, text_y + 4),
                      GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   graphics_draw_text(ctx, "Pts > RW > W > H2H > GD > GF > GA", s_status_font,
-                     GRect(x, 12, w, TIEBREAK_ROW_HEIGHT - 12),
+                     GRect(x, text_y, w, s_layout->tiebreak_row_h - text_y),
                      GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
 }
 
@@ -360,16 +473,15 @@ static void standings_draw_row(GContext *ctx, const Layer *cell, MenuIndex *inde
     return;
   }
   Standing *s = &s_standings[index->row];
-  int name_x = x + RANK_W + 4;
+  const Layout *l = s_layout;
+  int name_x = x + l->rank_w + 4;
 
-  // Gothic glyphs sit a few pixels below the top of their box.
-  graphics_draw_text(ctx, s->rank, s_team_font, GRect(x, -3, RANK_W, LINE_HEIGHT),
+  graphics_draw_text(ctx, s->rank, s_team_font, GRect(x, l->text_dy, l->rank_w, l->line_h),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
-  draw_logo(ctx, s->team, name_x, 1);
-  graphics_draw_text(ctx, s->team, s_team_font,
-                     GRect(name_x + LOGO_SPACE, -3, w - (name_x - x) - LOGO_SPACE - PTS_W, LINE_HEIGHT),
-                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
-  graphics_draw_text(ctx, s->points, s_team_font, GRect(x + w - PTS_W, -3, PTS_W, LINE_HEIGHT),
+  draw_team_name(ctx, s->team, s_team_font, name_x, 0, w - (name_x - x) - l->pts_w,
+                 l->line_h, l->text_dy, l->logo_dy);
+  graphics_draw_text(ctx, s->points, s_team_font,
+                     GRect(x + w - l->pts_w, l->text_dy, l->pts_w, l->line_h),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
 
   char record[3 * STAT_LEN + 2];
@@ -379,8 +491,8 @@ static void standings_draw_row(GContext *ctx, const Layer *cell, MenuIndex *inde
   };
   // Starts under the logo (not after it) and uses the full width, so more
   // columns fit.
-  draw_stat_columns(ctx, s_status_font, name_x, LINE_HEIGHT - 3, w - (name_x - x),
-                    STANDINGS_ROW_HEIGHT - LINE_HEIGHT + 3, values);
+  draw_stat_columns(ctx, s_status_font, name_x, l->line_h - 3, w - (name_x - x),
+                    l->standings_row_h - l->line_h + 3, values);
 }
 
 static void remove_window(void *window) {
@@ -442,21 +554,31 @@ static uint16_t get_num_rows(MenuLayer *menu, uint16_t section, void *context) {
   return s_game_count > 0 ? s_game_count : 1;
 }
 
+// Height of a game's date/status text, which wraps to a second line when it's
+// too long for one (two lines at most).
+static int subtitle_height(const char *subtitle, int w) {
+  int max_h = 2 * s_layout->status_line_h;
+  GSize size = graphics_text_layout_get_content_size(
+      subtitle, s_status_font, GRect(0, 0, w, max_h + 8),
+      GTextOverflowModeWordWrap, GTextAlignmentLeft);
+  return size.h < max_h ? size.h : max_h;
+}
+
 static int16_t get_cell_height(MenuLayer *menu, MenuIndex *index, void *context) {
-  return s_game_count > 0 ? ROW_HEIGHT : EMPTY_ROW_HEIGHT;
+  if (s_game_count == 0) return EMPTY_ROW_HEIGHT;
+  int w = layer_get_bounds(menu_layer_get_layer(menu)).size.w - 2 * MARGIN;
+  int h = 2 * s_layout->line_h + subtitle_height(s_games[index->row].subtitle, w) + 2;
+  return h > s_layout->row_h ? h : s_layout->row_h;
 }
 
 // One team line: [logo] Name ........ score
 static void draw_team(GContext *ctx, int x, int y, int w, const char *team, const char *score) {
-  draw_logo(ctx, team, x, y + 1);
-  // Gothic glyphs sit a few pixels below the top of their box.
-  graphics_draw_text(ctx, team, s_team_font,
-                     GRect(x + LOGO_SPACE, y - 3, w - LOGO_SPACE - SCORE_W, LINE_HEIGHT),
-                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
-  // Scores use a bigger font so they stand out. Gothic 24's digits start about
-  // 8px into their box, so shifting the box up keeps them inside the line.
+  const Layout *l = s_layout;
+  draw_team_name(ctx, team, s_team_font, x, y, w - l->score_w, l->line_h, l->text_dy, l->logo_dy);
+  // Scores use a bigger font so they stand out; shifting the box up keeps the
+  // digits inside the line.
   graphics_draw_text(ctx, score, s_score_font,
-                     GRect(x + w - SCORE_W, y - 7, SCORE_W, LINE_HEIGHT + 6),
+                     GRect(x + w - l->score_w, y + l->score_dy, l->score_w, l->score_h),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
 }
 
@@ -469,11 +591,12 @@ static void draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, void *c
   GRect bounds = layer_get_bounds(cell);
   int x = MARGIN;
   int w = bounds.size.w - 2 * MARGIN;
+  int line_h = s_layout->line_h;
   draw_team(ctx, x, 0, w, g->away, g->away_score);
-  draw_team(ctx, x, LINE_HEIGHT, w, g->home, g->home_score);
+  draw_team(ctx, x, line_h, w, g->home, g->home_score);
   graphics_draw_text(ctx, g->subtitle, s_status_font,
-                     GRect(x, 2 * LINE_HEIGHT - 2, w, ROW_HEIGHT - 2 * LINE_HEIGHT),
-                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+                     GRect(x, 2 * line_h - 2, w, bounds.size.h - 2 * line_h + 2),
+                     GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
 }
 
 // Select switches to the standings; a long press refreshes the schedule.
@@ -517,10 +640,7 @@ static void window_unload(Window *window) {
 static void init(void) {
   // Fonts, logos and colors are shared by both windows, so they live as long
   // as the app rather than either window.
-  s_team_font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
-  s_status_font = fonts_get_system_font(FONT_KEY_GOTHIC_14);
-  s_header_font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
-  s_score_font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  set_text_size(load_text_size());
   load_logos();
   set_highlight(load_highlight());
 

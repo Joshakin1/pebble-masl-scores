@@ -6,11 +6,23 @@ module.exports = [
   { type: 'heading', defaultValue: 'MASL Scores' },
   {
     type: 'section',
-    capabilities: ['COLOR'],
     items: [
       { type: 'heading', defaultValue: 'Appearance' },
       {
+        type: 'select',
+        messageKey: 'TextSize',
+        label: 'Text size',
+        description: 'Bigger text makes rows taller, so fewer fit on screen.',
+        defaultValue: '0',
+        options: [
+          { label: 'Default', value: '0' },
+          { label: 'Larger', value: '1' },
+          { label: 'Jumbo', value: '2' }
+        ]
+      },
+      {
         type: 'color',
+        capabilities: ['COLOR'],
         messageKey: 'HighlightColor',
         label: 'Selected row color',
         defaultValue: '55AAFF',
