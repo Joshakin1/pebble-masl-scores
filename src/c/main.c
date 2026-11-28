@@ -108,6 +108,7 @@ static MenuLayer *s_standings_menu;
 static GFont s_team_font;
 static GFont s_status_font;
 static GFont s_header_font;
+static GFont s_score_font;
 static Game s_games[MAX_GAMES];
 static int s_game_count = 0;
 static char s_status[48] = "Loading...";
@@ -452,8 +453,10 @@ static void draw_team(GContext *ctx, int x, int y, int w, const char *team, cons
   graphics_draw_text(ctx, team, s_team_font,
                      GRect(x + LOGO_SPACE, y - 3, w - LOGO_SPACE - SCORE_W, LINE_HEIGHT),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
-  graphics_draw_text(ctx, score, s_team_font,
-                     GRect(x + w - SCORE_W, y - 3, SCORE_W, LINE_HEIGHT),
+  // Scores use a bigger font so they stand out. Gothic 24's digits start about
+  // 8px into their box, so shifting the box up keeps them inside the line.
+  graphics_draw_text(ctx, score, s_score_font,
+                     GRect(x + w - SCORE_W, y - 7, SCORE_W, LINE_HEIGHT + 6),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
 }
 
@@ -517,6 +520,7 @@ static void init(void) {
   s_team_font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
   s_status_font = fonts_get_system_font(FONT_KEY_GOTHIC_14);
   s_header_font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+  s_score_font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
   load_logos();
   set_highlight(load_highlight());
 
