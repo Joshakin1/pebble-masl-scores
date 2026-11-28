@@ -331,7 +331,7 @@ function fetchStandings() {
 if (typeof Pebble !== 'undefined') {
   var Clay = require('@rebble/clay');
   // Events are handled here so the team filter can stay on the phone; only
-  // the highlight color and text size go to the watch.
+  // the highlight color, text size and Back button choice go to the watch.
   var clay = new Clay(require('./config'), null, { autoHandleEvents: false });
 
   Pebble.addEventListener('ready', fetchScores);
@@ -357,6 +357,7 @@ if (typeof Pebble !== 'undefined') {
     var appearance = {};
     if (settings.HighlightColor) appearance.HighlightColor = settings.HighlightColor.value;
     if (settings.TextSize) appearance.TextSize = parseInt(settings.TextSize.value, 10) || 0;
+    if (settings.BackButton) appearance.BackButton = parseInt(settings.BackButton.value, 10) || 0;
     if (Object.keys(appearance).length) {
       Pebble.sendAppMessage(appearance, null, function () {
         console.log('Failed to send appearance settings');

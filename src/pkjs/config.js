@@ -33,6 +33,23 @@ module.exports = [
   {
     type: 'section',
     items: [
+      { type: 'heading', defaultValue: 'Buttons' },
+      {
+        type: 'select',
+        messageKey: 'BackButton',
+        label: 'Back button',
+        description: 'Applies after you switch screens with Select.',
+        defaultValue: '0',
+        options: [
+          { label: 'Always exit the app', value: '0' },
+          { label: 'Go back to the previous screen', value: '1' }
+        ]
+      }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
       { type: 'heading', defaultValue: 'Game times' },
       {
         type: 'select',

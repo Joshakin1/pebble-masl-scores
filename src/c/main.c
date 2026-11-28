@@ -27,6 +27,10 @@
 // Text size, set from the settings page: 0 = default, 1 = larger, 2 = jumbo.
 #define PERSIST_KEY_TEXT_SIZE 2
 #define NUM_TEXT_SIZES 3
+// What Back does on the second screen, set from the settings page.
+#define PERSIST_KEY_BACK_MODE 3
+#define BACK_EXITS 0     // Select swaps the screens, so Back always exits
+#define BACK_PREVIOUS 1  // Select stacks the screens, so Back returns to the last one
 
 typedef struct {
   char away[TEAM_LEN];
@@ -172,8 +176,11 @@ static GColor s_highlight_bg;
 static GColor s_highlight_fg;
 #endif
 
-// Only one of the two windows is on the stack at a time (Select swaps them),
-// so Back always exits the app. Each menu is NULL while its window is closed.
+// With BACK_EXITS only one of the two windows is on the stack at a time
+// (Select swaps them), so Back always exits the app. With BACK_PREVIOUS Select
+// pushes the other window on top, so Back returns to the screen before it.
+// Each menu is NULL while its window is closed.
+static int s_back_mode = BACK_EXITS;
 static Window *s_window;
 static MenuLayer *s_menu_layer;
 static MenuIndex s_games_selection;  // restored when the schedule reopens
@@ -283,6 +290,16 @@ static void set_text_size(int size) {
 
 static int load_text_size(void) {
   return persist_exists(PERSIST_KEY_TEXT_SIZE) ? persist_read_int(PERSIST_KEY_TEXT_SIZE) : 0;
+}
+
+// ---------- Back button ----------
+
+static void set_back_mode(int mode) {
+  s_back_mode = (mode == BACK_PREVIOUS) ? BACK_PREVIOUS : BACK_EXITS;
+}
+
+static int load_back_mode(void) {
+  return persist_exists(PERSIST_KEY_BACK_MODE) ? persist_read_int(PERSIST_KEY_BACK_MODE) : BACK_EXITS;
 }
 
 // ---------- Messaging ----------
@@ -400,6 +417,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_int(PERSIST_KEY_TEXT_SIZE, text_size->value->int32);
     set_text_size(text_size->value->int32);
   }
+  Tuple *back_mode = dict_find(iter, MESSAGE_KEY_BackButton);
+  if (back_mode) {
+    persist_write_int(PERSIST_KEY_BACK_MODE, back_mode->value->int32);
+    set_back_mode(back_mode->value->int32);
+  }
   if (s_menu_layer) menu_layer_reload_data(s_menu_layer);
   if (s_standings_menu) menu_layer_reload_data(s_standings_menu);
 }
@@ -499,12 +521,24 @@ static void remove_window(void *window) {
   window_stack_remove((Window *)window, false);
 }
 
-// Replace the current window with the other one rather than stacking them.
-// The old window is removed on the next tick: removing it now would destroy
-// its MenuLayer while that layer is still handling the click.
+static void pop_window(void *window) {
+  window_stack_remove((Window *)window, true);
+}
+
+// Switch from the current window to the other one. Windows are removed on the
+// next tick: removing one now would destroy its MenuLayer while that layer is
+// still handling the click.
 static void swap_window(Window *show, Window *hide) {
-  window_stack_push(show, true);
-  app_timer_register(0, remove_window, hide);
+  if (window_stack_contains_window(show)) {
+    // The other screen is underneath (stacked earlier), so just go back to it.
+    app_timer_register(0, pop_window, hide);
+  } else if (s_back_mode == BACK_PREVIOUS) {
+    window_stack_push(show, true);
+  } else {
+    // Replace the current window rather than stacking them.
+    window_stack_push(show, true);
+    app_timer_register(0, remove_window, hide);
+  }
 }
 
 // The selection stops at the last team: the tiebreak row is only for reading.
@@ -641,6 +675,7 @@ static void init(void) {
   // Fonts, logos and colors are shared by both windows, so they live as long
   // as the app rather than either window.
   set_text_size(load_text_size());
+  set_back_mode(load_back_mode());
   load_logos();
   set_highlight(load_highlight());
 

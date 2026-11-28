@@ -22,7 +22,8 @@ DigitalShift), parses them, and sends compact versions to the watch.
 - Controls:
   - **Select** switches between the schedule and the standings.
   - **Long-press Select** refreshes the current screen.
-  - **Back** exits the app from either screen.
+  - **Back** exits the app from either screen, or (with the **Back button**
+    setting) returns from the standings to the schedule.
   - On touchscreen watches, **swipe** to scroll and **tap** to switch
     screens (same as Select). Needs SDK 4.9+ and watch firmware 4.32+.
 - Auto-refresh of the schedule every 10 minutes
@@ -34,6 +35,8 @@ DigitalShift), parses them, and sends compact versions to the watch.
     wraps onto a second.
   - **Selected row color** (color watches only). The text switches between
     black and white automatically to stay readable.
+  - **Back button:** always exit the app (the default), or go back to the
+    previous screen, so Back on the standings returns to the schedule.
   - **Game times:** show start times in Eastern, as MASL lists them (the
     default), converted to your phone's time zone (e.g. `5:05pm CST`), or
     in the home team's time zone, the local time at the arena. A home team
@@ -90,7 +93,7 @@ The phone sends the watch one line per game:
 Standings are sent the same way, one line per team:
 `rank|team|gp|w|l|ot|pts|rw|diff`.
 The team filter is applied on the phone before sending and saved in the phone's
-`localStorage`. The highlight color and text size are sent to the watch and
+`localStorage`. The highlight color, text size and Back button choice are sent to the watch and
 saved there.
 
 ## Building
