@@ -2,10 +2,9 @@
 
 Usage: python tools/make_icon.py
 
-Writes two files with a black outline and patches on a transparent canvas:
-  resources/images/menu_icon.png        white ball, for black and white watches
-  resources/images/menu_icon~color.png  yellow ball, which the Pebble SDK
-                                        uses instead on color watches
+Writes resources/images/menu_icon.png using only black, white and
+transparent pixels, so it reads on every platform (color and black and white)
+and on both the plain and highlighted launcher rows.
 """
 
 import math
@@ -15,11 +14,11 @@ from PIL import Image, ImageDraw
 
 SIZE = 25
 SCALE = 16  # draw large, then shrink, so edges come out clean
-OUT_DIR = os.path.join(os.path.dirname(__file__), '..', 'resources', 'images')
+OUT = os.path.join(os.path.dirname(__file__), '..', 'resources', 'images',
+                   'menu_icon.png')
 
 BLACK = (0, 0, 0, 255)
 WHITE = (255, 255, 255, 255)
-YELLOW = (255, 255, 0, 255)  # GColorYellow
 
 
 def pentagon(cx, cy, r, rot):
@@ -63,7 +62,7 @@ def draw_big():
     return im
 
 
-def shrink(big, ball):
+def to_1bit(big):
     small = big.resize((SIZE, SIZE), Image.LANCZOS)
     px = small.load()
     for y in range(SIZE):
@@ -75,14 +74,11 @@ def shrink(big, ball):
             elif (r + g + b) / 3 < 128:
                 px[x, y] = BLACK
             else:
-                px[x, y] = ball
+                px[x, y] = WHITE
     return small
 
 
 if __name__ == '__main__':
-    big = draw_big()
-    for name, ball in (('menu_icon.png', WHITE),
-                       ('menu_icon~color.png', YELLOW)):
-        path = os.path.normpath(os.path.join(OUT_DIR, name))
-        shrink(big, ball).save(path)
-        print('wrote', path)
+    icon = to_1bit(draw_big())
+    icon.save(os.path.normpath(OUT))
+    print('wrote', os.path.normpath(OUT))
