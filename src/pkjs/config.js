@@ -61,6 +61,13 @@ module.exports = [
           { label: 'My time zone', value: 'local' },
           { label: "Home team's time zone", value: 'home' }
         ]
+      },
+      {
+        type: 'toggle',
+        messageKey: 'ShowStream',
+        label: 'Show where games stream',
+        description: 'Adds the service to upcoming and live games, e.g. "7:05pm EST on Golazo".',
+        defaultValue: true
       }
     ]
   },

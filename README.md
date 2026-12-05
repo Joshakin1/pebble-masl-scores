@@ -33,8 +33,9 @@ DigitalShift), parses them, and sends compact versions to the watch.
   - **Text size:** Default, Larger or Jumbo. Bigger sizes make rows taller,
     so fewer fit on screen. On 144px-wide screens, Larger and Jumbo drop the
     GD column from the standings, and a team name too long to fit beside its
-    logo is shown without the logo. A date/status line too long for one line
-    wraps onto a second.
+    logo is shown without the logo. With Jumbo, a name that still doesn't fit
+    (Ambush, Sockers and Strykers in the standings) uses the Larger font. A
+    date/status line too long for one line wraps onto a second.
   - **Selected row color** (color watches only). The text switches between
     black and white automatically to stay readable.
   - **Back button:** always exit the app (the default), or go back to the
@@ -45,6 +46,8 @@ DigitalShift), parses them, and sends compact versions to the watch.
     without a known zone keeps the Eastern time.
     Eastern times are treated as EDT from the second Sunday in March, even
     though the site labels them all "EST".
+  - **Show where games stream:** on by default. Turn it off to leave the
+    service ("on Golazo") off upcoming and live games.
   - **Team filter:** only show games involving the teams you check. Leave every
     team unchecked to show all games.
 - Planned, not yet verified: scores, a `LIVE` marker on in-progress games, and

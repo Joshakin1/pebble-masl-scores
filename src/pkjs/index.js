@@ -25,6 +25,8 @@ var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
 var FILTER_KEY = 'teamFilter';
 // localStorage key for game times: 'eastern' (as listed), 'local' or 'home'.
 var TIME_ZONE_KEY = 'timeZone';
+// localStorage key for showing where games stream: '1' (default) or '0'.
+var SHOW_STREAM_KEY = 'showStream';
 
 // Each team's arena time zone: hours behind UTC in standard time, and the
 // zone letter for the abbreviation ("C" -> "CST"/"CDT"). A home team that
@@ -47,6 +49,10 @@ function loadTeamFilter() {
 
 function loadTimeZone() {
   return localStorage.getItem(TIME_ZONE_KEY) || 'eastern';
+}
+
+function loadShowStream() {
+  return localStorage.getItem(SHOW_STREAM_KEY) !== '0';
 }
 
 // Keep games involving any of the given teams. An empty filter keeps all.
@@ -152,7 +158,8 @@ function streamName(chunk) {
 
 // timeZone: 'eastern' keeps the site's times; 'local' converts scheduled
 // start times to the phone's zone and 'home' to the home team's.
-function parseTicker(html, timeZone) {
+// showStream adds where the game streams ("on Golazo"); it defaults to true.
+function parseTicker(html, timeZone, showStream) {
   var games = [];
   var items = html.split('<li class="item"');
   for (var i = 1; i < items.length && games.length < MAX_GAMES; i++) {
@@ -189,7 +196,7 @@ function parseTicker(html, timeZone) {
       }
     }
 
-    var stream = isFinal ? '' : streamName(c);
+    var stream = isFinal || showStream === false ? '' : streamName(c);
     var subtitle = (live ? 'LIVE ' : '') + (date ? date + ' ' : '') + status +
                    (stream ? ' on ' + stream : '');
 
@@ -284,7 +291,7 @@ function fetchScores() {
   getPartial(TICKER_URL, function (html) {
     var games;
     try {
-      games = parseTicker(html, loadTimeZone());
+      games = parseTicker(html, loadTimeZone(), loadShowStream());
     } catch (e) {
       console.log('Parse error: ' + e);
       sendStatus('Could not read scores');
@@ -372,6 +379,9 @@ if (typeof Pebble !== 'undefined') {
     localStorage.setItem(FILTER_KEY, JSON.stringify(teams));
 
     if (settings.TimeZone) localStorage.setItem(TIME_ZONE_KEY, settings.TimeZone.value);
+    if (settings.ShowStream) {
+      localStorage.setItem(SHOW_STREAM_KEY, settings.ShowStream.value ? '1' : '0');
+    }
 
     var appearance = {};
     if (settings.HighlightColor) appearance.HighlightColor = settings.HighlightColor.value;

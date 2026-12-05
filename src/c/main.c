@@ -129,8 +129,9 @@ static const Layout s_layouts[NUM_TEXT_SIZES] = {
       { "GD", 28, GTextAlignmentRight },
     },
   },
-  // Jumbo. Bold status text; on 144px screens GD is dropped and longer team
-  // names lose their logo.
+  // Jumbo. Bold status text; on 144px screens GD is dropped, longer team
+  // names lose their logo, and in the standings Ambush, Sockers and Strykers
+  // (73-80px in Gothic 28 Bold, 70px of room) drop to Gothic 24.
   {
     .team_font = FONT_KEY_GOTHIC_28_BOLD,
     .score_font = FONT_KEY_BITHAM_30_BLACK,
@@ -186,8 +187,10 @@ static MenuLayer *s_menu_layer;
 static MenuIndex s_games_selection;  // restored when the schedule reopens
 static Window *s_standings_window;
 static MenuLayer *s_standings_menu;
+static int s_text_size = 0;
 static const Layout *s_layout = &s_layouts[0];
 static GFont s_team_font;
+static GFont s_small_team_font;  // the next size down, for names that don't fit
 static GFont s_status_font;
 static GFont s_header_font;
 static GFont s_score_font;
@@ -235,19 +238,31 @@ static void draw_logo(GContext *ctx, const char *team, int x, int y) {
   }
 }
 
-// [logo] Name in a line w wide starting at (x, y). The logo is left out when
-// the name wouldn't fit beside it, which only happens with bigger text on
-// narrow screens.
-static void draw_team_name(GContext *ctx, const char *team, GFont font,
-                           int x, int y, int w, int line_h, int text_dy, int logo_dy) {
+static int text_width(const char *text, GFont font) {
+  return graphics_text_layout_get_content_size(
+      text, font, GRect(0, 0, 1000, 100), GTextOverflowModeFill, GTextAlignmentLeft).w;
+}
+
+// [logo] Name in a line w wide starting at (x, y), in the team font of the
+// current text size. A name that wouldn't fit beside its logo is shown
+// without the logo, and one that doesn't fit even then drops to the next
+// smaller font, centered in the line. Both only happen with bigger text on
+// narrow screens (e.g. Jumbo standings on a 144px screen).
+static void draw_team_name(GContext *ctx, const char *team, int x, int y, int w) {
+  const Layout *l = s_layout;
+  GFont font = s_team_font;
+  int text_dy = l->text_dy;
   int logo_space = LOGO_SPACE;
-  if (logo_space) {
-    GSize size = graphics_text_layout_get_content_size(
-        team, font, GRect(0, 0, 1000, line_h * 2), GTextOverflowModeFill, GTextAlignmentLeft);
-    if (size.w > w - logo_space) logo_space = 0;
+  int name_w = text_width(team, font);
+  if (name_w > w - logo_space) logo_space = 0;
+  if (name_w > w && s_text_size > 0) {
+    const Layout *small = &s_layouts[s_text_size - 1];
+    font = s_small_team_font;
+    text_dy = small->text_dy + (l->line_h - small->line_h) / 2;
+    logo_space = (text_width(team, font) <= w - LOGO_SPACE) ? LOGO_SPACE : 0;
   }
-  if (logo_space) draw_logo(ctx, team, x, y + logo_dy);
-  graphics_draw_text(ctx, team, font, GRect(x + logo_space, y + text_dy, w - logo_space, line_h),
+  if (logo_space) draw_logo(ctx, team, x, y + l->logo_dy);
+  graphics_draw_text(ctx, team, font, GRect(x + logo_space, y + text_dy, w - logo_space, l->line_h),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
 }
 
@@ -281,8 +296,10 @@ static int32_t load_highlight(void) {
 
 static void set_text_size(int size) {
   if (size < 0 || size >= NUM_TEXT_SIZES) size = 0;
+  s_text_size = size;
   s_layout = &s_layouts[size];
   s_team_font = fonts_get_system_font(s_layout->team_font);
+  s_small_team_font = fonts_get_system_font(s_layouts[size > 0 ? size - 1 : 0].team_font);
   s_score_font = fonts_get_system_font(s_layout->score_font);
   s_status_font = fonts_get_system_font(s_layout->status_font);
   s_header_font = fonts_get_system_font(s_layout->header_font);
@@ -500,8 +517,7 @@ static void standings_draw_row(GContext *ctx, const Layer *cell, MenuIndex *inde
 
   graphics_draw_text(ctx, s->rank, s_team_font, GRect(x, l->text_dy, l->rank_w, l->line_h),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
-  draw_team_name(ctx, s->team, s_team_font, name_x, 0, w - (name_x - x) - l->pts_w,
-                 l->line_h, l->text_dy, l->logo_dy);
+  draw_team_name(ctx, s->team, name_x, 0, w - (name_x - x) - l->pts_w);
   graphics_draw_text(ctx, s->points, s_team_font,
                      GRect(x + w - l->pts_w, l->text_dy, l->pts_w, l->line_h),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
@@ -608,7 +624,7 @@ static int16_t get_cell_height(MenuLayer *menu, MenuIndex *index, void *context)
 // One team line: [logo] Name ........ score
 static void draw_team(GContext *ctx, int x, int y, int w, const char *team, const char *score) {
   const Layout *l = s_layout;
-  draw_team_name(ctx, team, s_team_font, x, y, w - l->score_w, l->line_h, l->text_dy, l->logo_dy);
+  draw_team_name(ctx, team, x, y, w - l->score_w);
   // Scores use a bigger font so they stand out; shifting the box up keeps the
   // digits inside the line.
   graphics_draw_text(ctx, score, s_score_font,
