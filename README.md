@@ -10,7 +10,9 @@ DigitalShift), parses them, and sends compact versions to the watch.
 ## Features
 
 - Scrollable list of up to 30 games. Each row shows the away team, then the
-  home team, then the date and status.
+  home team, then the date and status. Upcoming games also show where they
+  stream ("7:05pm EST on Golazo"): Golazo, Yahoo, SI, YouTube or MASL+, taken
+  from the game's Watch Live link, or "TV" for a service the app doesn't know.
 - Team logos next to each team name on color watches (names only on
   black-and-white watches)
 - **Standings** screen for the MASL division. Each team shows rank, logo, name

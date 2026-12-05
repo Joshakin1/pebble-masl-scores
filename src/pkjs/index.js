@@ -133,6 +133,23 @@ function homeTime(start, team) {
                  (dst ? 'DT' : 'ST') };
 }
 
+// Where a game streams, from the address its "Watch Live" link points to.
+var STREAMS = [
+  [/golazo/i, 'Golazo'], [/yahoo\.com/i, 'Yahoo'], [/si\.com/i, 'SI'],
+  [/youtube\.com|youtu\.be/i, 'YouTube'], [/maslplus/i, 'MASL+']
+];
+
+// Short name of the game's stream, 'TV' for a service not listed above, or
+// '' when there's no Watch Live link (finished games drop it).
+function streamName(chunk) {
+  var link = chunk.match(/<a href="([^"]+)"[^>]*>\s*Watch Live/i);
+  if (!link) return '';
+  for (var i = 0; i < STREAMS.length; i++) {
+    if (STREAMS[i][0].test(link[1])) return STREAMS[i][1];
+  }
+  return 'TV';
+}
+
 // timeZone: 'eastern' keeps the site's times; 'local' converts scheduled
 // start times to the phone's zone and 'home' to the home team's.
 function parseTicker(html, timeZone) {
@@ -172,7 +189,9 @@ function parseTicker(html, timeZone) {
       }
     }
 
-    var subtitle = (live ? 'LIVE ' : '') + (date ? date + ' ' : '') + status;
+    var stream = isFinal ? '' : streamName(c);
+    var subtitle = (live ? 'LIVE ' : '') + (date ? date + ' ' : '') + status +
+                   (stream ? ' on ' + stream : '');
 
     games.push({
       away: clean(away.name), awayScore: away.score || '',
