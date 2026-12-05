@@ -31,6 +31,11 @@
 #define PERSIST_KEY_BACK_MODE 3
 #define BACK_EXITS 0     // Select swaps the screens, so Back always exits
 #define BACK_PREVIOUS 1  // Select stacks the screens, so Back returns to the last one
+// What happens to a team name too long for its line, set from the settings page.
+#define PERSIST_KEY_LONG_NAMES 4
+#define LONG_NAMES_SHRINK 0      // drop the logo, then use the next smaller font
+#define LONG_NAMES_ABBREVIATE 1  // keep the logo and show the 3-letter abbreviation
+#define LONG_NAMES_CUT 2         // drop the logo, then cut off with an ellipsis
 
 typedef struct {
   char away[TEAM_LEN];
@@ -131,7 +136,8 @@ static const Layout s_layouts[NUM_TEXT_SIZES] = {
   },
   // Jumbo. Bold status text; on 144px screens GD is dropped, longer team
   // names lose their logo, and in the standings Ambush, Sockers and Strykers
-  // (73-80px in Gothic 28 Bold, 70px of room) drop to Gothic 24.
+  // (73-80px in Gothic 28 Bold, 70px of room) don't fit even without it.
+  // Abbreviations (37px at most) fit beside the logo (42px).
   {
     .team_font = FONT_KEY_GOTHIC_28_BOLD,
     .score_font = FONT_KEY_BITHAM_30_BLACK,
@@ -177,11 +183,31 @@ static GColor s_highlight_bg;
 static GColor s_highlight_fg;
 #endif
 
+// City abbreviations for names that don't fit. The feed has none, so these
+// are our own; a team not listed uses the first three letters of its name.
+typedef struct {
+  const char *name;
+  const char *abbr;
+} TeamAbbr;
+
+static const TeamAbbr s_abbrs[] = {
+  { "Ambush", "STL" },    // St. Louis
+  { "Blast", "BAL" },     // Baltimore
+  { "Comets", "KCC" },    // Kansas City
+  { "Sockers", "SDS" },   // San Diego
+  { "Spirits", "LVS" },   // Lehigh Valley
+  { "Stars", "TAC" },     // Tacoma
+  { "Strykers", "EMP" },  // Empire
+  { "UCFC", "UTI" },      // Utica City FC
+  { "Wave", "MIL" },      // Milwaukee
+};
+
 // With BACK_EXITS only one of the two windows is on the stack at a time
 // (Select swaps them), so Back always exits the app. With BACK_PREVIOUS Select
 // pushes the other window on top, so Back returns to the screen before it.
 // Each menu is NULL while its window is closed.
 static int s_back_mode = BACK_EXITS;
+static int s_long_names = LONG_NAMES_SHRINK;
 static Window *s_window;
 static MenuLayer *s_menu_layer;
 static MenuIndex s_games_selection;  // restored when the schedule reopens
@@ -238,31 +264,55 @@ static void draw_logo(GContext *ctx, const char *team, int x, int y) {
   }
 }
 
+// The team's abbreviation, valid until the next call.
+static const char *team_abbr(const char *team) {
+  for (size_t i = 0; i < ARRAY_LENGTH(s_abbrs); i++) {
+    if (strcmp(s_abbrs[i].name, team) == 0) return s_abbrs[i].abbr;
+  }
+  static char fallback[4];
+  size_t i = 0;
+  for (; i < 3 && team[i]; i++) {
+    char c = team[i];
+    fallback[i] = (c >= 'a' && c <= 'z') ? c - 'a' + 'A' : c;
+  }
+  fallback[i] = '\0';
+  return fallback;
+}
+
 static int text_width(const char *text, GFont font) {
   return graphics_text_layout_get_content_size(
       text, font, GRect(0, 0, 1000, 100), GTextOverflowModeFill, GTextAlignmentLeft).w;
 }
 
 // [logo] Name in a line w wide starting at (x, y), in the team font of the
-// current text size. A name that wouldn't fit beside its logo is shown
-// without the logo, and one that doesn't fit even then drops to the next
-// smaller font, centered in the line. Both only happen with bigger text on
-// narrow screens (e.g. Jumbo standings on a 144px screen).
+// current text size. What happens to a name that wouldn't fit beside its logo
+// depends on the long-names setting: abbreviate it and keep the logo, or drop
+// the logo and then, if it still doesn't fit, either use the next smaller
+// font (centered in the line) or cut it off. This only happens with bigger
+// text on narrow screens (e.g. Jumbo standings on a 144px screen).
 static void draw_team_name(GContext *ctx, const char *team, int x, int y, int w) {
   const Layout *l = s_layout;
   GFont font = s_team_font;
   int text_dy = l->text_dy;
   int logo_space = LOGO_SPACE;
-  int name_w = text_width(team, font);
-  if (name_w > w - logo_space) logo_space = 0;
-  if (name_w > w && s_text_size > 0) {
+  const char *text = team;  // the name, or its abbreviation
+  int name_w = text_width(text, font);
+  if (name_w > w - logo_space) {
+    if (s_long_names == LONG_NAMES_ABBREVIATE) {
+      text = team_abbr(team);
+      name_w = text_width(text, font);
+    } else {
+      logo_space = 0;
+    }
+  }
+  if (name_w > w && s_long_names == LONG_NAMES_SHRINK && s_text_size > 0) {
     const Layout *small = &s_layouts[s_text_size - 1];
     font = s_small_team_font;
     text_dy = small->text_dy + (l->line_h - small->line_h) / 2;
-    logo_space = (text_width(team, font) <= w - LOGO_SPACE) ? LOGO_SPACE : 0;
+    logo_space = (text_width(text, font) <= w - LOGO_SPACE) ? LOGO_SPACE : 0;
   }
   if (logo_space) draw_logo(ctx, team, x, y + l->logo_dy);
-  graphics_draw_text(ctx, team, font, GRect(x + logo_space, y + text_dy, w - logo_space, l->line_h),
+  graphics_draw_text(ctx, text, font, GRect(x + logo_space, y + text_dy, w - logo_space, l->line_h),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
 }
 
@@ -317,6 +367,17 @@ static void set_back_mode(int mode) {
 
 static int load_back_mode(void) {
   return persist_exists(PERSIST_KEY_BACK_MODE) ? persist_read_int(PERSIST_KEY_BACK_MODE) : BACK_EXITS;
+}
+
+// ---------- Long team names ----------
+
+static void set_long_names(int mode) {
+  s_long_names = (mode >= LONG_NAMES_SHRINK && mode <= LONG_NAMES_CUT) ? mode : LONG_NAMES_SHRINK;
+}
+
+static int load_long_names(void) {
+  return persist_exists(PERSIST_KEY_LONG_NAMES)
+      ? persist_read_int(PERSIST_KEY_LONG_NAMES) : LONG_NAMES_SHRINK;
 }
 
 // ---------- Messaging ----------
@@ -438,6 +499,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   if (back_mode) {
     persist_write_int(PERSIST_KEY_BACK_MODE, back_mode->value->int32);
     set_back_mode(back_mode->value->int32);
+  }
+  Tuple *long_names = dict_find(iter, MESSAGE_KEY_LongNames);
+  if (long_names) {
+    persist_write_int(PERSIST_KEY_LONG_NAMES, long_names->value->int32);
+    set_long_names(long_names->value->int32);
   }
   if (s_menu_layer) menu_layer_reload_data(s_menu_layer);
   if (s_standings_menu) menu_layer_reload_data(s_standings_menu);
@@ -692,6 +758,7 @@ static void init(void) {
   // as the app rather than either window.
   set_text_size(load_text_size());
   set_back_mode(load_back_mode());
+  set_long_names(load_long_names());
   load_logos();
   set_highlight(load_highlight());
 

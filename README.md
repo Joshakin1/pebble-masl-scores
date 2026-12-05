@@ -32,10 +32,19 @@ DigitalShift), parses them, and sends compact versions to the watch.
 - Settings page in the Pebble phone app (gear icon next to the app):
   - **Text size:** Default, Larger or Jumbo. Bigger sizes make rows taller,
     so fewer fit on screen. On 144px-wide screens, Larger and Jumbo drop the
-    GD column from the standings, and a team name too long to fit beside its
-    logo is shown without the logo. With Jumbo, a name that still doesn't fit
-    (Ambush, Sockers and Strykers in the standings) uses the Larger font. A
-    date/status line too long for one line wraps onto a second.
+    GD column from the standings, and some team names don't fit beside
+    their logo (see the next setting). A date/status line too long for one
+    line wraps onto a second.
+  - **Team names that don't fit:** what happens to a name too long to fit
+    beside its logo:
+    - **Hide the logo, then use smaller text** (the default). If the name
+      still doesn't fit, it uses the next smaller font. This happens to
+      Ambush, Sockers and Strykers in the Jumbo standings on 144px screens.
+    - **Keep the logo and abbreviate**, using the city: STL, BAL, KCC, SDS,
+      LVS, TAC, EMP, UTI, MIL. The feed has no abbreviations, so these are
+      set in `s_abbrs` in `main.c`; a team not listed there uses the first
+      three letters of its name.
+    - **Hide the logo, then cut off with "..."**.
   - **Selected row color** (color watches only). The text switches between
     black and white automatically to stay readable.
   - **Back button:** always exit the app (the default), or go back to the

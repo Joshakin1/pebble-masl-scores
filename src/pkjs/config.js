@@ -27,6 +27,18 @@ module.exports = [
         label: 'Selected row color',
         defaultValue: '55AAFF',
         sunlight: false
+      },
+      {
+        type: 'select',
+        messageKey: 'LongNames',
+        label: "Team names that don't fit",
+        description: 'Only happens with Larger or Jumbo text on smaller screens.',
+        defaultValue: '0',
+        options: [
+          { label: 'Hide the logo, then use smaller text', value: '0' },
+          { label: 'Keep the logo and abbreviate (STL)', value: '1' },
+          { label: 'Hide the logo, then cut off with "..."', value: '2' }
+        ]
       }
     ]
   },
