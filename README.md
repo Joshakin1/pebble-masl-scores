@@ -41,7 +41,8 @@ DigitalShift), parses them, and sends compact versions to the watch.
       still doesn't fit, it uses the next smaller font. This happens to
       Ambush, Sockers and Strykers in the Jumbo standings on 144px screens.
     - **Keep the logo and abbreviate**, using the city: STL, BAL, KCC, SDS,
-      LVS, TAC, EMP, UTI, MIL. The feed has no abbreviations, so these are
+      LVS, TAC, EMP, MKE, and UCFC as is. UCFC loses its logo in the Jumbo
+      standings on 144px screens, where even it doesn't fit. The feed has no abbreviations, so these are
       set in `s_abbrs` in `main.c`; a team not listed there uses the first
       three letters of its name.
     - **Hide the logo, then cut off with "..."**.

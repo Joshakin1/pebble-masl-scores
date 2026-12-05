@@ -137,7 +137,8 @@ static const Layout s_layouts[NUM_TEXT_SIZES] = {
   // Jumbo. Bold status text; on 144px screens GD is dropped, longer team
   // names lose their logo, and in the standings Ambush, Sockers and Strykers
   // (73-80px in Gothic 28 Bold, 70px of room) don't fit even without it.
-  // Abbreviations (37px at most) fit beside the logo (42px).
+  // Three-letter abbreviations (37px at most) fit beside the logo (42px);
+  // UCFC (46px) doesn't.
   {
     .team_font = FONT_KEY_GOTHIC_28_BOLD,
     .score_font = FONT_KEY_BITHAM_30_BLACK,
@@ -198,8 +199,8 @@ static const TeamAbbr s_abbrs[] = {
   { "Spirits", "LVS" },   // Lehigh Valley
   { "Stars", "TAC" },     // Tacoma
   { "Strykers", "EMP" },  // Empire
-  { "UCFC", "UTI" },      // Utica City FC
-  { "Wave", "MIL" },      // Milwaukee
+  { "UCFC", "UCFC" },     // Utica City FC
+  { "Wave", "MKE" },      // Milwaukee
 };
 
 // With BACK_EXITS only one of the two windows is on the stack at a time
@@ -301,6 +302,9 @@ static void draw_team_name(GContext *ctx, const char *team, int x, int y, int w)
     if (s_long_names == LONG_NAMES_ABBREVIATE) {
       text = team_abbr(team);
       name_w = text_width(text, font);
+      // UCFC is four letters and too wide for the Jumbo standings on a 144px
+      // screen, so it shows there without its logo.
+      if (name_w > w - logo_space) logo_space = 0;
     } else {
       logo_space = 0;
     }
