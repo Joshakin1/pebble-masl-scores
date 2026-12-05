@@ -36,6 +36,7 @@
       "FilterTeams[9]",
       "TimeZone",
       "ShowStream",
+      "ShowTimeZone",
       "GetStandings",
       "Standings",
       "StandingsStatus"

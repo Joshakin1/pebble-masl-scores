@@ -56,6 +56,8 @@ DigitalShift), parses them, and sends compact versions to the watch.
     without a known zone keeps the Eastern time.
     Eastern times are treated as EDT from the second Sunday in March, even
     though the site labels them all "EST".
+  - **Show the time zone:** on by default. Turn it off to show start times
+    without the zone ("7:05pm" instead of "7:05pm EST").
   - **Show where games stream:** on by default. Turn it off to leave the
     service ("on Golazo") off upcoming and live games.
   - **Team filter:** only show games involving the teams you check. Leave every

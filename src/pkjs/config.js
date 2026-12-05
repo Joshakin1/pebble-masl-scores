@@ -76,6 +76,13 @@ module.exports = [
       },
       {
         type: 'toggle',
+        messageKey: 'ShowTimeZone',
+        label: 'Show the time zone',
+        description: 'Turn off to show "7:05pm" instead of "7:05pm EST".',
+        defaultValue: true
+      },
+      {
+        type: 'toggle',
         messageKey: 'ShowStream',
         label: 'Show where games stream',
         description: 'Adds the service to upcoming and live games, e.g. "7:05pm EST on Golazo".',
