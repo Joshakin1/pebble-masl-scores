@@ -5,6 +5,12 @@
 
 #include <pebble.h>
 
+// Demo mode for store screenshots: made-up games and standings, phone messages
+// ignored, and a tap (shake) cycles through the scenes in demo_scene().
+// tools/screenshots.sh turns it on with MASL_DEMO=1; in CloudPebble, uncomment
+// this line instead. Never release a demo build.
+// #define MASL_DEMO
+
 #define MAX_GAMES 30
 #define MAX_STANDINGS 16
 #define TEAM_LEN 20
@@ -387,6 +393,9 @@ static int load_long_names(void) {
 // ---------- Messaging ----------
 
 static void request_refresh(void) {
+#ifdef MASL_DEMO
+  return;
+#endif
   DictionaryIterator *iter;
   if (app_message_outbox_begin(&iter) == APP_MSG_OK) {
     dict_write_uint8(iter, MESSAGE_KEY_Refresh, 1);
@@ -397,6 +406,9 @@ static void request_refresh(void) {
 }
 
 static void request_standings(void) {
+#ifdef MASL_DEMO
+  return;
+#endif
   DictionaryIterator *iter;
   if (app_message_outbox_begin(&iter) == APP_MSG_OK) {
     dict_write_uint8(iter, MESSAGE_KEY_GetStandings, 1);
@@ -470,6 +482,9 @@ static void parse_standings(const char *payload) {
 }
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
+#ifdef MASL_DEMO
+  return;  // keep the demo data and settings
+#endif
   Tuple *games = dict_find(iter, MESSAGE_KEY_Games);
   if (games) {
     parse_games(games->value->cstring);
@@ -757,6 +772,88 @@ static void window_unload(Window *window) {
   s_menu_layer = NULL;
 }
 
+// ---------- Demo mode ----------
+
+#ifdef MASL_DEMO
+// Made-up data for store screenshots, in the same format the phone sends.
+// The schedule has a final, a live game and upcoming games (Dec 2026).
+static const char s_demo_games[] =
+    "Strykers|4|Sockers|7|Dec 4 Final\n"
+    "Comets|4|Ambush|6|LIVE Dec 5 3rd on Golazo\n"
+    "Blast|||Spirits||Dec 6 3:05pm EST on YouTube\n"
+    "Wave|||Stars||Dec 6 9:05pm EST on Yahoo\n"
+    "UCFC|||Blast||Dec 7 1:05pm EST on MASL+\n"
+    "Ambush|||Wave||Dec 12 8:05pm EST on SI";
+
+// rank|team|gp|w|l|ot|pts|rw|diff. Points are 3 per regulation win, 2 per
+// other win and 1 per OT loss; wins, losses and goal differential balance.
+static const char s_demo_standings[] =
+    "1|Ambush|6|5|1|0|14|4|12\n"
+    "2|Sockers|6|4|1|1|13|4|9\n"
+    "3|Blast|5|4|1|0|11|3|7\n"
+    "4|Comets|6|3|2|1|10|3|3\n"
+    "5|Wave|5|3|2|0|8|2|1\n"
+    "6|Strykers|6|2|3|1|7|2|-2\n"
+    "7|Spirits|5|2|3|0|5|1|-5\n"
+    "8|Stars|5|1|3|1|4|1|-11\n"
+    "9|UCFC|4|0|3|1|1|0|-14";
+
+// Must match SCENES in tools/screenshots.sh and the cases in demo_scene().
+#define DEMO_SCENES 4
+static int s_demo_scene = 0;
+
+// Shows one window and takes the other off the stack, without animation.
+static void demo_show(Window *show, Window *hide) {
+  if (!window_stack_contains_window(show)) window_stack_push(show, false);
+  if (window_stack_contains_window(hide)) window_stack_remove(hide, false);
+}
+
+static void demo_select_game(int row) {
+  s_games_selection = (MenuIndex) { .section = 0, .row = row };
+  if (s_menu_layer) {
+    menu_layer_set_selected_index(s_menu_layer, s_games_selection, MenuRowAlignCenter, false);
+  }
+}
+
+// 1 schedule: default text and highlight, the live Ambush game selected
+// 2 standings: default text
+// 3 jumbo-schedule: Jumbo text, mint green highlight, the live game selected
+// 4 jumbo-standings: Jumbo text, mint green highlight, abbreviated names
+static void demo_scene(int scene) {
+  s_demo_scene = scene;
+  bool jumbo = scene >= 2;
+  set_text_size(jumbo ? 2 : 0);
+  set_long_names(scene == 3 ? LONG_NAMES_ABBREVIATE : LONG_NAMES_SHRINK);
+  set_highlight(jumbo ? 0x55FFAA : DEFAULT_HIGHLIGHT);
+  switch (scene) {
+    case 0:
+    case 2:
+      demo_select_game(1);
+      demo_show(s_window, s_standings_window);
+      break;
+    case 1:
+    case 3:
+      demo_show(s_standings_window, s_window);
+      break;
+  }
+  if (s_menu_layer) menu_layer_reload_data(s_menu_layer);
+  if (s_standings_menu) menu_layer_reload_data(s_standings_menu);
+}
+
+static void demo_tap(AccelAxisType axis, int32_t direction) {
+  demo_scene((s_demo_scene + 1) % DEMO_SCENES);
+}
+
+static void demo_init(void) {
+  parse_games(s_demo_games);
+  s_status[0] = '\0';
+  parse_standings(s_demo_standings);
+  s_standings_status[0] = '\0';
+  demo_scene(0);
+  accel_tap_service_subscribe(demo_tap);
+}
+#endif
+
 static void init(void) {
   // Fonts, logos and colors are shared by both windows, so they live as long
   // as the app rather than either window.
@@ -783,7 +880,11 @@ static void init(void) {
     .load = window_load,
     .unload = window_unload,
   });
+#ifdef MASL_DEMO
+  demo_init();  // pushes the first scene's window
+#else
   window_stack_push(s_window, true);
+#endif
 
   app_message_register_inbox_received(inbox_received);
   app_message_register_inbox_dropped(inbox_dropped);
@@ -791,6 +892,9 @@ static void init(void) {
 }
 
 static void deinit(void) {
+#ifdef MASL_DEMO
+  accel_tap_service_unsubscribe();
+#endif
   window_destroy(s_window);
   window_destroy(s_standings_window);
   unload_logos();

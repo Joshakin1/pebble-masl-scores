@@ -102,6 +102,7 @@ Ideas:
 | `src/pkjs/teams.js`      | Team names offered in the settings team filter         |
 | `resources/images/`      | Team logos (24×20, Pebble 64-color)                    |
 | `tools/convert_logos.py` | Converts downloaded logos into Pebble resources        |
+| `tools/screenshots.sh`   | Takes store screenshots on every emulator (demo mode)  |
 | `package.json`           | Pebble app metadata (UUID, platforms, message keys)    |
 | `wscript`                | Pebble SDK build script                                |
 
@@ -128,6 +129,38 @@ CloudPebble, it should appear under **Dependencies**; if it doesn't, add
 `@rebble/clay` with version `^1.1.0` there. Use this maintained fork of Clay,
 not the original `pebble-clay`, which doesn't support `flint` and fails the
 build.
+
+## Store screenshots
+
+`tools/screenshots.sh` takes app store screenshots on each platform's
+emulator. It needs the Pebble SDK.
+
+```bash
+tools/screenshots.sh                 # every platform
+tools/screenshots.sh basalt chalk    # only the platforms named
+SETTLE=4 tools/screenshots.sh        # wait longer (default 2s) if shots come out half drawn
+```
+
+Pictures are saved to `screenshots/<platform>/<n>-<scene>.png`, which git
+ignores. The script builds with `MASL_DEMO=1` (the `wscript` turns it into a
+C define), installs the app on each emulator, then takes a screenshot and
+runs `pebble emu-tap` for each scene. When it exits, even on an error, it runs
+a normal `pebble build`, so the `.pbw` left in `build/` is safe to release.
+
+Demo mode (`#ifdef MASL_DEMO` in `src/c/main.c`) loads made-up games and
+standings, ignores messages from the phone, sends no requests and doesn't
+save settings. A tap (shake) moves to the next scene:
+
+1. `schedule`: default text, the live Comets at Ambush game selected, with a
+   final above it and upcoming games below
+2. `standings`: default text
+3. `jumbo-schedule`: Jumbo text and a mint green highlight
+4. `jumbo-standings`: Jumbo text, mint green highlight, abbreviated team names
+
+The `SCENES` list in the script must match `DEMO_SCENES` and the order of the
+cases in `demo_scene()`. In CloudPebble, uncomment `// #define MASL_DEMO` near
+the top of `main.c`, use the emulator's screenshot button (shaking between
+scenes), then comment it out again. Never release a demo build.
 
 ## Testing the parser
 

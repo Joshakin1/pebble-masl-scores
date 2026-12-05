@@ -17,3 +17,6 @@ __pycache__/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Store screenshots (tools/screenshots.sh)
+screenshots/

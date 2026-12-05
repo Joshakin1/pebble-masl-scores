@@ -19,6 +19,9 @@ def build(ctx):
     for platform in ctx.env.TARGET_PLATFORMS:
         ctx.env = ctx.all_envs[platform]
         ctx.set_group(ctx.env.PLATFORM_NAME)
+        # MASL_DEMO=1 builds the screenshot demo (see tools/screenshots.sh).
+        if os.environ.get('MASL_DEMO'):
+            ctx.env.append_unique('DEFINES', 'MASL_DEMO')
         app_elf = '{}/pebble-app.elf'.format(ctx.env.BUILD_DIR)
         ctx.pbl_build(source=ctx.path.ant_glob('src/c/**/*.c'), target=app_elf, bin_type='app')
         binaries.append({'platform': platform, 'app_elf': app_elf})
