@@ -59,7 +59,7 @@ Unofficial fan app. Not affiliated with or endorsed by the Major Arena Soccer Le
 
 ## Releases
 
-### 1.0.0 (not yet released)
+### 1.0.0 (2026-12-09)
 
 First release.
 
