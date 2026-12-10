@@ -110,6 +110,7 @@ Ideas:
 | `tools/convert_logos.py` | Converts downloaded logos into Pebble resources        |
 | `tools/screenshots.sh`   | Takes store screenshots on every emulator (demo mode)  |
 | `package.json`           | Pebble app metadata (UUID, platforms, message keys)    |
+| `CHANGELOG.md`           | Store description and patch notes for each release     |
 | `wscript`                | Pebble SDK build script                                |
 
 The phone sends the watch one line per game:
