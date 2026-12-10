@@ -30,7 +30,10 @@ DigitalShift), parses them, and sends compact versions to the watch.
     setting) returns from the standings to the schedule.
   - On touchscreen watches, **swipe** to scroll and **tap** to switch
     screens (same as Select). Needs SDK 4.9+ and watch firmware 4.32+.
-- Auto-refresh of the schedule every 10 minutes
+- Scores, with `LIVE` and the period ("LIVE Dec 5 3rd", "LIVE OT1") on games
+  in progress and "Final" or "Final OT" on finished ones
+- Auto-refresh of the schedule every minute while a game is live, and every
+  10 minutes otherwise
 - Settings page in the Pebble phone app (gear icon next to the app):
   - **Text size:** Default, Larger or Jumbo. Bigger sizes make rows taller,
     so fewer fit on screen. On 144px-wide screens, Larger and Jumbo drop the
@@ -64,22 +67,23 @@ DigitalShift), parses them, and sends compact versions to the watch.
     service ("on Golazo") off upcoming and live games.
   - **Team filter:** only show games involving the teams you check. Leave every
     team unchecked to show all games.
-- Planned, not yet verified: scores, a `LIVE` marker on in-progress games, and
-  refreshing every minute while a game is live (see [Status](#status))
 
 ## Status
 
-Builds for all five platforms and runs on a watch (confirmed Oct 26, 2026),
-including the live request from the phone. All data so far is preseason:
-every game is upcoming and every standings stat is 0.
+Builds for all six platforms and runs on a watch (Pebble Time Steel). Checked
+against the live feed during the season (Dec 5, 2026): upcoming, live and final
+games, scores, overtime ("OT1", "Final OT") and stream names all show
+correctly.
 
 Known issues and open questions:
 
+- **Halftime looks like the next period.** The feed has no halftime status;
+  during halftime it already shows the next period (for example "3rd"), so
+  the app can't tell halftime from the start of that period.
+- **Shootout text hasn't been seen yet.** Whatever the feed shows is displayed
+  as is.
 - **The division ID for standings** (`50066`) is hard-coded in `STANDINGS_URL`. If MASL changes divisions for a
   new season, take the new ID from the standings page URL on maslsoccer.com.
-- **Score and live/final parsing are guesses.** No live or final games have
-  appeared in the feed yet. Once the season starts (first game Nov 27, 2026),
-  capture a real response and fix the parsing in `parseTicker`.
 - **Away/home order is inferred.** The first team listed is treated as away
   and the second as home, based on ticket links.
 - **Logos cover the 9 teams in the feed as of Oct 2026.** A team that isn't in
