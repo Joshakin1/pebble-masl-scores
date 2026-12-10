@@ -109,10 +109,10 @@ Ideas:
 | `resources/images/`      | Team logos (24×20, Pebble 64-color)                    |
 | `tools/convert_logos.py` | Converts downloaded logos into Pebble resources        |
 | `tools/make_icon.py`     | Draws the menu icon and the app store icons            |
-| `store/`                 | App store icons (144×144 and 48×48), not in the build  |
+| `store/`                 | Store icons and description, not part of the build     |
 | `tools/screenshots.sh`   | Takes store screenshots on every emulator (demo mode)  |
 | `package.json`           | Pebble app metadata (UUID, platforms, message keys)    |
-| `CHANGELOG.md`           | Store description and patch notes for each release     |
+| `CHANGELOG.md`           | Patch notes for each release                           |
 | `wscript`                | Pebble SDK build script                                |
 
 The phone sends the watch one line per game:

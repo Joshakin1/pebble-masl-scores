@@ -1,0 +1,33 @@
+An app for Major Arena Soccer League fans. See the schedule, live and final scores, and the division standings, with team logos on color watches.
+
+SCHEDULE AND SCORES
+• Up to 30 recent and upcoming games.
+• Before the game: date, start time and where to watch (Golazo, Yahoo, SI, YouTube, MASL+ or NSN).
+• During the game: LIVE with the period, including overtime, plus the score.
+• After the game: the final score.
+• Start times in Eastern, your time zone, or the home team's.
+• Only the teams you pick, if that's all you want to see.
+
+STANDINGS
+• Points, games played, W-L-OT, regulation wins and goal differential for every team.
+• The tiebreak order at the bottom: Pts > RW > W > H2H > GD > GF > GA.
+
+EASY TO USE
+• Select switches between the schedule and the standings. Long-press Select to refresh.
+• On touchscreen watches, swipe to scroll and tap to switch screens.
+• Default, Larger or Jumbo text.
+• Long team names can shrink, be abbreviated (STL, BAL, SDS...) or cut off.
+• Your choice of highlight color, and what the Back button does.
+
+PRIVACY
+Your phone does the fetching: it downloads the same scores and standings shown on maslsoccer.com, and nothing else. Your settings stay on your phone and watch. The app doesn't use your location, health data or timeline, and doesn't collect anything about you. Schedules refresh every minute during live games and every 10 minutes otherwise.
+
+LOOKING FOR A WATCHFACE?
+Try MASL Watchface: your team's logo on your wrist, with the next game underneath.
+https://apps.repebble.com/5a81db53e3ec415793d6cc70
+
+Works on Pebble Time, Time Steel, Time Round, Pebble 2, Pebble 2 Duo, Pebble Time 2 and Pebble Round 2 (color, black-and-white and round). Tested on Pebble Time Steel hardware.
+
+Built with AI assistance (Claude) and reviewed and tested by me.
+
+Unofficial fan project. Not affiliated with or endorsed by the MASL, its teams or DigitalShift. Team logos belong to their owners.
