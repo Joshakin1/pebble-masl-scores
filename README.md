@@ -108,6 +108,8 @@ Ideas:
 | `src/pkjs/teams.js`      | Team names offered in the settings team filter         |
 | `resources/images/`      | Team logos (24×20, Pebble 64-color)                    |
 | `tools/convert_logos.py` | Converts downloaded logos into Pebble resources        |
+| `tools/make_icon.py`     | Draws the menu icon and the app store icons            |
+| `store/`                 | App store icons (144×144 and 48×48), not in the build  |
 | `tools/screenshots.sh`   | Takes store screenshots on every emulator (demo mode)  |
 | `package.json`           | Pebble app metadata (UUID, platforms, message keys)    |
 | `CHANGELOG.md`           | Store description and patch notes for each release     |

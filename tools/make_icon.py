@@ -1,10 +1,14 @@
-"""Draw the app's launcher menu icon: a 25x25 soccer ball.
+"""Draw the app's soccer ball icons.
 
 Usage: python tools/make_icon.py
 
-Writes resources/images/menu_icon.png using only black, white and
-transparent pixels, so it reads on every platform (color and black and white)
-and on both the plain and highlighted launcher rows.
+Writes:
+- resources/images/menu_icon.png: the 25x25 launcher menu icon, using only
+  black, white and transparent pixels, so it reads on every platform (color
+  and black and white) and on both the plain and highlighted launcher rows.
+- store/icon-large.png (144x144) and store/icon-small.png (48x48): a more
+  detailed ball with thin seams and smooth edges, to upload as the app store
+  icons. They aren't part of the app build.
 """
 
 import math
@@ -14,8 +18,10 @@ from PIL import Image, ImageDraw
 
 SIZE = 25
 SCALE = 16  # draw large, then shrink, so edges come out clean
-OUT = os.path.join(os.path.dirname(__file__), '..', 'resources', 'images',
-                   'menu_icon.png')
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+OUT = os.path.join(ROOT, 'resources', 'images', 'menu_icon.png')
+STORE_ICONS = [(144, os.path.join(ROOT, 'store', 'icon-large.png')),
+               (48, os.path.join(ROOT, 'store', 'icon-small.png'))]
 
 BLACK = (0, 0, 0, 255)
 WHITE = (255, 255, 255, 255)
@@ -62,6 +68,55 @@ def draw_big():
     return im
 
 
+def draw_store(size):
+    """Draw a more detailed ball for the store icons, which are big enough for
+    thin seams: a center patch, five patches cut off by the edge and the
+    seams of the white hexagons between them."""
+    n = size * SCALE
+    c = n / 2
+    R = n * 0.46                  # ball radius, leaving a small margin
+    line = n * 0.035              # outline width
+    seam = n * 0.022              # seam width
+    up = -math.pi / 2
+    step = 2 * math.pi / 5
+
+    im = Image.new('RGBA', (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([c - R, c - R, c + R, c + R], fill=WHITE)
+
+    inner = pentagon(c, c, R * 0.30, up)
+    outer = [pentagon(c + R * 0.98 * math.cos(up + (i + 0.5) * step),
+                      c + R * 0.98 * math.sin(up + (i + 0.5) * step),
+                      R * 0.34, up + (i + 0.5) * step + math.pi)
+             for i in range(5)]
+
+    def nearest(points, x, y):
+        return min(points, key=lambda q: math.hypot(q[0] - x, q[1] - y))
+
+    for i, (x, y) in enumerate(inner):
+        a = up + i * step
+        # Seam straight out from the center patch, then forking to the two
+        # edge patches on either side.
+        px, py = c + R * 0.62 * math.cos(a), c + R * 0.62 * math.sin(a)
+        d.line([(x, y), (px, py)], fill=BLACK, width=int(seam))
+        for patch in (outer[i], outer[i - 1]):
+            d.line([(px, py), nearest(patch, px, py)], fill=BLACK, width=int(seam))
+        r = seam / 2
+        d.ellipse([px - r, py - r, px + r, py + r], fill=BLACK)
+
+    d.polygon(inner, fill=BLACK)
+    for patch in outer:
+        d.polygon(patch, fill=BLACK)
+
+    # Keep everything inside the ball, then draw the outline on top.
+    mask = Image.new('L', (n, n), 0)
+    ImageDraw.Draw(mask).ellipse([c - R, c - R, c + R, c + R], fill=255)
+    im.putalpha(Image.composite(im.getchannel('A'), mask, mask))
+    ImageDraw.Draw(im).ellipse([c - R, c - R, c + R, c + R], outline=BLACK,
+                               width=int(line))
+    return im
+
+
 def to_1bit(big):
     small = big.resize((SIZE, SIZE), Image.LANCZOS)
     px = small.load()
@@ -82,3 +137,9 @@ if __name__ == '__main__':
     icon = to_1bit(draw_big())
     icon.save(os.path.normpath(OUT))
     print('wrote', os.path.normpath(OUT))
+
+    for size, path in STORE_ICONS:
+        path = os.path.normpath(path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        draw_store(size).resize((size, size), Image.LANCZOS).save(path)
+        print('wrote', path)
