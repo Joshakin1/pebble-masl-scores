@@ -148,18 +148,46 @@ function homeTime(start, team) {
 // Where a game streams, from the address its "Watch Live" link points to.
 var STREAMS = [
   [/golazo/i, 'Golazo'], [/yahoo\.com/i, 'Yahoo'], [/si\.com/i, 'SI'],
-  [/youtube\.com|youtu\.be/i, 'YouTube'], [/maslplus/i, 'MASL+']
+  [/youtube\.com|youtu\.be/i, 'YouTube'], [/maslplus/i, 'MASL+'],
+  [/nationalsoccernetwork/i, 'NSN']
 ];
 
-// Short name of the game's stream, 'TV' for a service not listed above, or
-// '' when there's no Watch Live link (finished games drop it).
+// Longest name guessed from an address; longer ones become 'Other' so the
+// subtitle still fits on two lines.
+var MAX_GUESSED_STREAM = 12;
+
+// Name for a service not listed above, from its domain: "fubo.tv" -> "FUBO",
+// "flosports.tv" -> "Flosports", "national-soccer-network.tv" -> "NSN",
+// "paramountplus.com" -> "Paramount+". 'Other' when no short name comes out
+// of it.
+function guessStream(url) {
+  var host = (url.match(/^[a-z]+:\/\/([^\/?#:]+)/i) || [])[1] || '';
+  var labels = host.toLowerCase().split('.');
+  var main = labels.length > 1 ? labels[labels.length - 2] : '';
+  if (!/^[a-z0-9-]+$/.test(main) || !/[a-z]/.test(main)) return 'Other';
+  // A trailing "plus" is written "+", as the services brand it.
+  var plus = main.match(/^(.{2,}?)-?plus$/);
+  var base = plus ? plus[1] : main;
+  var suffix = plus ? '+' : '';
+  var words = base.split('-').filter(Boolean);
+  var name = base.length <= 4 ? base.toUpperCase() :
+    words.map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+  if ((name + suffix).length > MAX_GUESSED_STREAM && words.length > 1) {
+    name = words.map(function (w) { return w.charAt(0); }).join('').toUpperCase();
+  }
+  name += suffix;
+  return name.length > MAX_GUESSED_STREAM ? 'Other' : name;
+}
+
+// Short name of the game's stream, or '' when there's no Watch Live link
+// (finished games drop it).
 function streamName(chunk) {
   var link = chunk.match(/<a href="([^"]+)"[^>]*>\s*Watch Live/i);
   if (!link) return '';
   for (var i = 0; i < STREAMS.length; i++) {
     if (STREAMS[i][0].test(link[1])) return STREAMS[i][1];
   }
-  return 'TV';
+  return guessStream(link[1]);
 }
 
 // timeZone: 'eastern' keeps the site's times; 'local' converts scheduled
