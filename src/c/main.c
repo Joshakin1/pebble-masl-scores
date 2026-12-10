@@ -780,10 +780,10 @@ static void window_unload(Window *window) {
 static const char s_demo_games[] =
     "Strykers|4|Sockers|7|Dec 4 Final\n"
     "Comets|4|Ambush|6|LIVE Dec 5 3rd on Golazo\n"
-    "Blast|||Spirits||Dec 6 3:05pm EST on YouTube\n"
-    "Wave|||Stars||Dec 6 9:05pm EST on Yahoo\n"
-    "UCFC|||Blast||Dec 7 1:05pm EST on MASL+\n"
-    "Ambush|||Wave||Dec 12 8:05pm EST on SI";
+    "Blast||Spirits||Dec 6 3:05pm EST on YouTube\n"
+    "Wave||Stars||Dec 6 9:05pm EST on Yahoo\n"
+    "UCFC||Blast||Dec 7 1:05pm EST on MASL+\n"
+    "Ambush||Wave||Dec 12 8:05pm EST on SI";
 
 // rank|team|gp|w|l|ot|pts|rw|diff. Points are 3 per regulation win, 2 per
 // other win and 1 per OT loss; wins, losses and goal differential balance.
