@@ -526,6 +526,15 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
   if (s_menu_layer) menu_layer_reload_data(s_menu_layer);
   if (s_standings_menu) menu_layer_reload_data(s_standings_menu);
+
+  // The phone picks today's game when the app opens or the settings change.
+  Tuple *start = dict_find(iter, MESSAGE_KEY_StartGame);
+  if (start && games && start->value->int32 >= 0 && start->value->int32 < s_game_count) {
+    s_games_selection = (MenuIndex) { .section = 0, .row = (uint16_t)start->value->int32 };
+    if (s_menu_layer) {
+      menu_layer_set_selected_index(s_menu_layer, s_games_selection, MenuRowAlignCenter, false);
+    }
+  }
 }
 
 static void inbox_dropped(AppMessageResult reason, void *context) {

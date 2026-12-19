@@ -133,6 +133,24 @@ function startTime(label) {
   return new Date(Date.UTC(year, month, day, hour + offset, +m[5]));
 }
 
+// A date's calendar day in the phone's zone, as a number that sorts by day.
+function dayNumber(d) {
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+// The row the schedule should open on: a game in progress, else the first
+// game today (finished or not) or later, else the last game (the most recent
+// final). Games are listed oldest first.
+function startIndex(games, now) {
+  var today = dayNumber(now || new Date());
+  var i;
+  for (i = 0; i < games.length; i++) if (games[i].live) return i;
+  for (i = 0; i < games.length; i++) {
+    if (games[i].day !== null && games[i].day >= today) return i;
+  }
+  return Math.max(games.length - 1, 0);
+}
+
 // Date and time of start in the home team's zone ("Nov 27 5:05pm CST"), or
 // null if the team's zone isn't known.
 function homeTime(start, team) {
@@ -201,8 +219,14 @@ function parseTicker(html, timeZone, showStream, showTimeZone) {
     var c = items[i];
 
     var label = (c.match(/aria-label="([^"]*)"/) || [])[1] || '';
-    var dm = label.match(/^(\w+) (\d+), \d{4} at /);
+    var dm = label.match(/^(\w+) (\d+), (\d{4}) at /);
     var date = dm ? dm[1].slice(0, 3) + ' ' + dm[2] : '';
+    // The phone's calendar day the game starts on, for picking where the
+    // list opens. Falls back to the listed (Eastern) date.
+    var startsAt = startTime(label);
+    var day = startsAt ? dayNumber(startsAt) :
+      (dm && MONTHS.indexOf(dm[1]) !== -1 ?
+        dayNumber(new Date(+dm[3], MONTHS.indexOf(dm[1]), +dm[2])) : null);
 
     // Split on the exact class "team" (not "team-area" / "teams").
     var teamChunks = c.split('<div class="team"').slice(1, 3);
@@ -240,7 +264,7 @@ function parseTicker(html, timeZone, showStream, showTimeZone) {
     games.push({
       away: clean(away.name), awayScore: away.score || '',
       home: clean(home.name), homeScore: home.score || '',
-      subtitle: clean(subtitle), live: live
+      subtitle: clean(subtitle), live: live, day: day
     });
   }
   return games;
@@ -287,7 +311,8 @@ function sendStatus(text) {
 
 function scheduleRefresh(anyLive) {
   if (refreshTimer) clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(fetchScores, anyLive ? LIVE_REFRESH_MS : IDLE_REFRESH_MS);
+  refreshTimer = setTimeout(function () { fetchScores(false); },
+                            anyLive ? LIVE_REFRESH_MS : IDLE_REFRESH_MS);
 }
 
 // GET a DigitalShift partial and pass its HTML content to onContent, or a
@@ -324,7 +349,9 @@ function getPartial(url, onContent, onError) {
   xhr.send();
 }
 
-function fetchScores() {
+// jump: also tell the watch which game to open on (when the app starts or
+// the settings change), so timed and manual refreshes keep the user's place.
+function fetchScores(jump) {
   getPartial(TICKER_URL, function (html) {
     var games;
     try {
@@ -350,7 +377,9 @@ function fetchScores() {
     var payload = games.map(function (g) {
       return [g.away, g.awayScore, g.home, g.homeScore, g.subtitle].join('|');
     }).join('\n');
-    Pebble.sendAppMessage({ Games: payload }, null, function () {
+    var message = { Games: payload };
+    if (jump === true) message.StartGame = startIndex(games);
+    Pebble.sendAppMessage(message, null, function () {
       console.log('Failed to send games');
     });
     scheduleRefresh(games.some(function (g) { return g.live; }));
@@ -398,9 +427,9 @@ if (typeof Pebble !== 'undefined') {
   // the watch.
   var clay = new Clay(require('./config'), null, { autoHandleEvents: false });
 
-  Pebble.addEventListener('ready', fetchScores);
+  Pebble.addEventListener('ready', function () { fetchScores(true); });
   Pebble.addEventListener('appmessage', function (e) {
-    if (e.payload && e.payload.Refresh) fetchScores();
+    if (e.payload && e.payload.Refresh) fetchScores(false);
     if (e.payload && e.payload.GetStandings) fetchStandings();
   });
 
@@ -434,12 +463,12 @@ if (typeof Pebble !== 'undefined') {
         console.log('Failed to send appearance settings');
       });
     }
-    fetchScores();
+    fetchScores(true);
   });
 }
 
 // Exported only so the parser can be tested outside the watch environment.
 if (typeof module !== 'undefined' && typeof Pebble === 'undefined') {
   module.exports = { parseTicker: parseTicker, filterGames: filterGames,
-                     parseStandings: parseStandings };
+                     parseStandings: parseStandings, startIndex: startIndex };
 }

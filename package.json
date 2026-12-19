@@ -39,7 +39,8 @@
       "ShowTimeZone",
       "GetStandings",
       "Standings",
-      "StandingsStatus"
+      "StandingsStatus",
+      "StartGame"
     ],
     "resources": {
       "media": [

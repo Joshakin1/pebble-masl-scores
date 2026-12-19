@@ -21,6 +21,14 @@ Its style follows the MASL Watchface listing: section titles in capitals and
 
 ## Releases
 
+### Unreleased
+
+**Changed**
+
+- The schedule opens on today's games: a live game if there is one, else the
+  first game today or the next one coming up, else the most recent final.
+  Refreshes keep your place.
+
 ### 1.0.0 (2026-12-09)
 
 First release.
