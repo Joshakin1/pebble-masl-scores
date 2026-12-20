@@ -87,6 +87,19 @@ module.exports = [
         label: 'Show where games stream',
         description: 'Adds the service to upcoming and live games, e.g. "7:05pm EST on Golazo".',
         defaultValue: true
+      },
+      {
+        type: 'select',
+        messageKey: 'StreamFormat',
+        label: 'Write the service as',
+        description: 'Two letters save room on small screens: GZ Golazo, Y! Yahoo, SI, ' +
+                     'YT YouTube, M+ MASL+, NS National Soccer Network, P+ Paramount+, ' +
+                     'FB Fubo. Others use the first two letters of the website.',
+        defaultValue: 'name',
+        options: [
+          { label: 'Its name ("on Golazo")', value: 'name' },
+          { label: 'Two letters ("on GZ")', value: 'code' }
+        ]
       }
     ]
   },

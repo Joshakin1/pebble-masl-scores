@@ -23,6 +23,12 @@ Its style follows the MASL Watchface listing: section titles in capitals and
 
 ### Unreleased
 
+**Added**
+
+- Setting to write where games stream as two letters ("on GZ" instead of
+  "on Golazo"), using the same codes as MASL Watchface. Saves room on small
+  screens.
+
 **Changed**
 
 - The schedule opens on today's games: a live game if there is one, else the

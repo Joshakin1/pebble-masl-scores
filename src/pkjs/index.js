@@ -27,6 +27,9 @@ var FILTER_KEY = 'teamFilter';
 var TIME_ZONE_KEY = 'timeZone';
 // localStorage key for showing where games stream: '1' (default) or '0'.
 var SHOW_STREAM_KEY = 'showStream';
+// localStorage key for how the stream is written: 'name' (default, "Golazo")
+// or 'code' (two letters, "GZ"), as on MASL Watchface.
+var STREAM_FORMAT_KEY = 'streamFormat';
 // localStorage key for showing the zone after start times: '1' (default) or '0'.
 var SHOW_TIME_ZONE_KEY = 'showTimeZone';
 
@@ -55,6 +58,10 @@ function loadTimeZone() {
 
 function loadShowStream() {
   return localStorage.getItem(SHOW_STREAM_KEY) !== '0';
+}
+
+function loadStreamFormat() {
+  return localStorage.getItem(STREAM_FORMAT_KEY) || 'name';
 }
 
 function loadShowTimeZone() {
@@ -163,11 +170,13 @@ function homeTime(start, team) {
                  (dst ? 'DT' : 'ST') };
 }
 
-// Where a game streams, from the address its "Watch Live" link points to.
+// Where a game streams, from the address its "Watch Live" link points to:
+// [address, name, two-letter code]. The codes match MASL Watchface.
 var STREAMS = [
-  [/golazo/i, 'Golazo'], [/yahoo\.com/i, 'Yahoo'], [/si\.com/i, 'SI'],
-  [/youtube\.com|youtu\.be/i, 'YouTube'], [/maslplus/i, 'MASL+'],
-  [/nationalsoccernetwork/i, 'NSN']
+  [/golazo/i, 'Golazo', 'GZ'], [/yahoo\.com/i, 'Yahoo', 'Y!'], [/si\.com/i, 'SI', 'SI'],
+  [/youtube\.com|youtu\.be/i, 'YouTube', 'YT'], [/maslplus/i, 'MASL+', 'M+'],
+  [/national-?soccer-?network/i, 'NSN', 'NS'],
+  [/paramountplus/i, 'Paramount+', 'P+'], [/fubo/i, 'FUBO', 'FB']
 ];
 
 // Longest name guessed from an address; longer ones become 'Other' so the
@@ -197,22 +206,33 @@ function guessStream(url) {
   return name.length > MAX_GUESSED_STREAM ? 'Other' : name;
 }
 
-// Short name of the game's stream, or '' when there's no Watch Live link
-// (finished games drop it).
-function streamName(chunk) {
+// Two-letter code for a service not listed above: the first two letters of
+// its domain, "espn.com" -> "ES". 'Other' when the address has no domain.
+function guessStreamCode(url) {
+  var host = (url.match(/^[a-z]+:\/\/([^\/?#:]+)/i) || [])[1] || '';
+  var labels = host.toLowerCase().replace(/^www\./, '').split('.');
+  var main = (labels.length > 1 ? labels[labels.length - 2] : '').replace(/[^a-z0-9]/g, '');
+  return main.length >= 2 ? main.slice(0, 2).toUpperCase() : 'Other';
+}
+
+// Short name of the game's stream, or its two-letter code when format is
+// 'code'. '' when there's no Watch Live link (finished games drop it).
+function streamName(chunk, format) {
   var link = chunk.match(/<a href="([^"]+)"[^>]*>\s*Watch Live/i);
   if (!link) return '';
+  var code = format === 'code';
   for (var i = 0; i < STREAMS.length; i++) {
-    if (STREAMS[i][0].test(link[1])) return STREAMS[i][1];
+    if (STREAMS[i][0].test(link[1])) return STREAMS[i][code ? 2 : 1];
   }
-  return guessStream(link[1]);
+  return code ? guessStreamCode(link[1]) : guessStream(link[1]);
 }
 
 // timeZone: 'eastern' keeps the site's times; 'local' converts scheduled
 // start times to the phone's zone and 'home' to the home team's.
 // showStream adds where the game streams ("on Golazo") and showTimeZone the
-// zone after start times ("7:05pm EST"); both default to true.
-function parseTicker(html, timeZone, showStream, showTimeZone) {
+// zone after start times ("7:05pm EST"); both default to true. streamFormat
+// 'code' writes the stream as two letters ("on GZ") instead of its name.
+function parseTicker(html, timeZone, showStream, showTimeZone, streamFormat) {
   var games = [];
   var items = html.split('<li class="item"');
   for (var i = 1; i < items.length && games.length < MAX_GAMES; i++) {
@@ -257,7 +277,7 @@ function parseTicker(html, timeZone, showStream, showTimeZone) {
 
     if (scheduled && showTimeZone === false) status = status.replace(/\s+[A-Z]{2,5}$/, '');
 
-    var stream = isFinal || showStream === false ? '' : streamName(c);
+    var stream = isFinal || showStream === false ? '' : streamName(c, streamFormat);
     var subtitle = (live ? 'LIVE ' : '') + (date ? date + ' ' : '') + status +
                    (stream ? ' on ' + stream : '');
 
@@ -355,7 +375,8 @@ function fetchScores(jump) {
   getPartial(TICKER_URL, function (html) {
     var games;
     try {
-      games = parseTicker(html, loadTimeZone(), loadShowStream(), loadShowTimeZone());
+      games = parseTicker(html, loadTimeZone(), loadShowStream(), loadShowTimeZone(),
+                           loadStreamFormat());
     } catch (e) {
       console.log('Parse error: ' + e);
       sendStatus('Could not read scores');
@@ -451,6 +472,9 @@ if (typeof Pebble !== 'undefined') {
     }
     if (settings.ShowStream) {
       localStorage.setItem(SHOW_STREAM_KEY, settings.ShowStream.value ? '1' : '0');
+    }
+    if (settings.StreamFormat) {
+      localStorage.setItem(STREAM_FORMAT_KEY, settings.StreamFormat.value);
     }
 
     var appearance = {};

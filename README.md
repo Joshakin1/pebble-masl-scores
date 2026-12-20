@@ -65,6 +65,11 @@ DigitalShift), parses them, and sends compact versions to the watch.
     without the zone ("7:05pm" instead of "7:05pm EST").
   - **Show where games stream:** on by default. Turn it off to leave the
     service ("on Golazo") off upcoming and live games.
+  - **Write the service as:** its name (the default) or a two-letter code
+    that saves room on small screens, the same codes as MASL Watchface: GZ
+    Golazo, Y! Yahoo, SI, YT YouTube, M+ MASL+, NS National Soccer Network,
+    P+ Paramount+, FB Fubo. Any other service uses the first two letters of
+    its website ("espn.com" shows as "ES").
   - **Team filter:** only show games involving the teams you check. Leave every
     team unchecked to show all games.
 
