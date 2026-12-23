@@ -21,7 +21,7 @@ Its style follows the MASL Watchface listing: section titles in capitals and
 
 ## Releases
 
-### 1.1.0 (not yet released)
+### 1.1.0 (2026-12-23)
 
 **Added**
 
