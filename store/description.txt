@@ -1,11 +1,11 @@
 An app for Major Arena Soccer League fans. See the schedule, live and final scores, and the division standings, with team logos on color watches.
 
 SCHEDULE AND SCORES
-• Up to 30 recent and upcoming games.
-• Before the game: date, start time and where to watch (Golazo, Yahoo, SI, YouTube, MASL+ or NSN).
+• Up to 30 recent and upcoming games, opening on today's.
+• Before the game: date, start time and where to watch (Golazo, Yahoo, SI, YouTube, MASL+ or NSN), by name or as a two-letter code.
 • During the game: LIVE with the period, including overtime, plus the score.
 • After the game: the final score.
-• Start times in Eastern, your time zone, or the home team's.
+• Start times in Eastern, your phone's time zone, or the home team's.
 • Only the teams you pick, if that's all you want to see.
 
 STANDINGS
